@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星布谷地・星球圖鑑手冊</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FAF8F4',
+            paper: '#FFFFFF',
+            sand: '#F2ECE1',
+            wood: '#C8B6A6',
+            woodDark: '#8D7B68',
+            ink: '#4A4036',
+            inkSoft: '#7D7063',
+          },
+          boxShadow: {
+            soft: '0 8px 24px -6px rgba(141, 123, 104, 0.14)',
+            card: '0 4px 14px -2px rgba(141, 123, 104, 0.10)',
+            float: '0 10px 26px -4px rgba(141, 123, 104, 0.18)',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #FAF8F4;
+      color: #4A4036;
+      background-image: radial-gradient(rgba(200, 182, 166, 0.25) 1px, transparent 1px);
+      background-size: 24px 24px;
+      min-height: 100vh;
+    }
+
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+
+    @keyframes gentleFloatAlt {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-5px) rotate(2deg); }
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.35; transform: scale(0.92); }
+      50% { opacity: 1; transform: scale(1.12); }
+    }
+
+    .animate-planet-float {
+      animation: gentleFloat 6s ease-in-out infinite;
+    }
+
+    .animate-bee-float {
+      animation: gentleFloatAlt 4.2s ease-in-out infinite;
+    }
+
+    .twinkle-star {
+      animation: twinkle 3.2s ease-in-out infinite;
+    }
+
+    .planet-hotspot {
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.25s ease;
+      cursor: pointer;
+    }
+
+    .planet-hotspot:hover {
+      transform: scale(1.12) translateY(-4px);
+      filter: drop-shadow(0 8px 14px rgba(141, 123, 104, 0.28));
+    }
+
+    .planet-hotspot:active {
+      transform: scale(1.02);
+    }
+
+    /* Hide scrollbar for horizontal pill bars */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .modal-backdrop {
+      background-color: rgba(74, 64, 54, 0.35);
+      backdrop-filter: blur(4px);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-sand selection:text-ink">
+
+  <!-- Sticky Top Navigation Bar -->
+  <header class="sticky top-0 z-40 bg-cream/90 backdrop-blur-md border-b border-wood/25">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Logo / Home Button -->
+      <button id="home-btn" class="flex items-center gap-2.5 group focus:outline-none">
+        <span class="w-9 h-9 rounded-2xl bg-sand border border-wood/30 flex items-center justify-center text-lg shadow-sm group-hover:scale-105 transition">
+          🪐
+        </span>
+        <div class="text-left">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-ink leading-tight">星布谷地・星球圖鑑手冊</h1>
+          <p class="text-[11px] text-inkSoft hidden sm:block">Petit Planet Field Guide & Tracker</p>
+        </div>
+      </button>
+
+      <!-- Backup Utility Buttons -->
+      <div class="flex items-center gap-2">
+        <button id="export-btn" title="匯出 JSON 備份"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-paper border border-wood/35 text-xs font-medium text-ink hover:bg-sand transition shadow-sm">
+          <span>📤</span>
+          <span class="hidden sm:inline">匯出備份</span>
+        </button>
+        <label title="匯入 JSON 備份"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-paper border border-wood/35 text-xs font-medium text-ink hover:bg-sand transition shadow-sm cursor-pointer">
+          <span>📥</span>
+          <span class="hidden sm:inline">匯入備份</span>
+          <input type="file" id="import-input" accept=".json" class="hidden" />
+        </label>
+      </div>
+    </div>
+
+    <!-- Quick Tab Switcher -->
+    <nav class="max-w-5xl mx-auto px-4 sm:px-6 pb-2.5 overflow-x-auto no-scrollbar">
+      <div id="top-nav-tabs" class="flex items-center gap-2 min-w-max">
+        <!-- Populated by JS -->
+      </div>
+    </nav>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 pb-16">
+    <!-- Overview View -->
+    <section id="view-overview" class="space-y-8"></section>
+
+    <!-- Category View -->
+    <section id="view-category" class="hidden space-y-6"></section>
+  </main>
+
+  <!-- Add / Edit Item Modal -->
+  <div id="item-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="bg-paper rounded-[24px] shadow-float border border-wood/25 w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 sm:p-7 relative">
+      <div class="flex items-center justify-between mb-5">
+        <div class="flex items-center gap-2.5">
+          <span id="modal-icon" class="text-2xl"></span>
+          <h2 id="modal-title" class="text-lg font-bold text-ink">新增紀錄</h2>
+        </div>
+        <button id="modal-close-btn" class="w-8 h-8 rounded-full bg-sand/70 hover:bg-sand text-inkSoft flex items-center justify-center transition">
+          ✕
+        </button>
+      </div>
+
+      <form id="item-form" class="space-y-4">
+        <input type="hidden" id="form-item-id" />
+        <input type="hidden" id="form-category" />
+
+        <div>
+          <label class="block text-xs font-semibold text-inkSoft mb-1.5">名稱 <span class="text-rose-500">*</span></label>
+          <input type="text" id="form-name" required placeholder="例如：露卡粉玫、星海小丑魚..."
+            class="w-full px-4 py-2.5 rounded-2xl bg-cream border border-wood/35 focus:border-woodDark focus:outline-none text-sm text-ink transition" />
+        </div>
+
+        <!-- Dynamic category-specific fields -->
+        <div id="dynamic-fields" class="space-y-4"></div>
+
+        <div>
+          <label class="block text-xs font-semibold text-inkSoft mb-1.5">備註 / 其他資訊</label>
+          <textarea id="form-notes" rows="2" placeholder="記錄出現條件、擺放位置或心得..."
+            class="w-full px-4 py-2.5 rounded-2xl bg-cream border border-wood/35 focus:border-woodDark focus:outline-none text-sm text-ink transition resize-none"></textarea>
+        </div>
+
+        <div class="flex items-center justify-between pt-2">
+          <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+            <input type="checkbox" id="form-status" class="w-4 h-4 rounded accent-[#8D7B68]" />
+            <span id="form-status-label" class="text-sm font-medium text-ink">已收集</span>
+          </label>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-4 border-t border-sand">
+          <button type="button" id="modal-cancel-btn"
+            class="px-5 py-2.5 rounded-full text-sm font-medium text-inkSoft hover:bg-sand transition">
+            取消
+          </button>
+          <button type="submit"
+            class="px-6 py-2.5 rounded-full text-sm font-semibold bg-woodDark text-white hover:bg-ink shadow-sm transition">
+            儲存紀錄
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Custom Delete Confirmation Modal (Never uses native confirm) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="bg-paper rounded-[24px] shadow-float border border-wood/25 w-full max-w-sm p-6 text-center space-y-4">
+      <div class="w-12 h-12 mx-auto rounded-full bg-rose-50 text-rose-500 flex items-center justify-center text-2xl">
+        🗑️
+      </div>
+      <div>
+        <h3 class="text-base font-bold text-ink">確定要刪除這筆紀錄嗎？</h3>
+        <p id="confirm-item-name" class="text-sm text-inkSoft mt-1"></p>
+      </div>
+      <div class="flex items-center justify-center gap-3 pt-2">
+        <button id="confirm-cancel-btn" class="px-5 py-2 rounded-full text-sm font-medium bg-sand text-ink hover:bg-wood/30 transition">
+          先保留
+        </button>
+        <button id="confirm-delete-btn" class="px-5 py-2 rounded-full text-sm font-semibold bg-rose-400 text-white hover:bg-rose-500 transition">
+          確定刪除
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // Storage key for localStorage persistence
+    const STORAGE_KEY = 'petit_planet_field_guide_v1';
+
+    // Category definitions with MUJI-inspired muted pastel accents
+    const CATEGORIES = {
+      flowers: {
+        id: 'flowers',
+        label: '花種',
+        planetLabel: '花',
+        icon: '🌸',
+        colorBg: 'bg-[#FBF0F1]',
+        colorText: 'text-[#9E5B66]',
+        colorBorder: 'border-[#E6C5CA]',
+        barColor: 'bg-[#D995A0]',
+        statusTrue: '已收集',
+        statusFalse: '未收集',
+        filters: [
+          { key: 'all', label: '全部' },
+          { key: 'done', label: '已收集' },
+          { key: 'todo', label: '未收集' },
+          { key: 'hasHybrid', label: '可雜交' },
+        ],
+      },
+      trees: {
+        id: 'trees',
+        label: '樹種',
+        planetLabel: '樹',
+        icon: '🌳',
+        colorBg: 'bg-[#EEF4EE]',
+        colorText: 'text-[#4F6E52]',
+        colorBorder: 'border-[#C5D8C6]',
+        barColor: 'bg-[#86A888]',
+        statusTrue: '已收集',
+        statusFalse: '未收集',
+        filters: [
+          { key: 'all', label: '全部' },
+          { key: 'done', label: '已收集' },
+          { key: 'todo', label: '未收集' },
+        ],
+      },
+      fish: {
+        id: 'fish',
+        label: '魚種',
+        subLabel: '博物館・海生類',
+        planetLabel: '魚',
+        icon: '🐟',
+        colorBg: 'bg-[#EDF3F7]',
+        colorText: 'text-[#4B6B82]',
+        colorBorder: 'border-[#C1D4E1]',
+        barColor: 'bg-[#7CA2BD]',
+        statusTrue: '已捐贈',
+        statusFalse: '未捐贈',
+        filters: [
+          { key: 'all', label: '全部' },
+          { key: 'done', label: '已捐贈' },
+          { key: 'todo', label: '未捐贈' },
+        ],
+      },
+      bugs: {
+        id: 'bugs',
+        label: '蟲種',
+        subLabel: '博物館・陸地類',
+        planetLabel: '熊蜂',
+        icon: '🐝',
+        colorBg: 'bg-[#F9F4E8]',
+        colorText: 'text-[#8C6D32]',
+        colorBorder: 'border-[#E6D6B0]',
+        barColor: 'bg-[#CFAF66]',
+        statusTrue: '已捐贈',
+        statusFalse: '未捐贈',
+        filters: [
+          { key: 'all', label: '全部' },
+          { key: 'done', label: '已捐贈' },
+          { key: 'todo', label: '未捐贈' },
+        ],
+      },
+      neighbors: {
+        id: 'neighbors',
+        label: '友鄰',
+        planetLabel: '熊熊小布偶',
+        icon: '🧸',
+        colorBg: 'bg-[#F5EFEA]',
+        colorText: 'text-[#7C5C48]',
+        colorBorder: 'border-[#DECAB9]',
+        barColor: 'bg-[#B89278]',
+        statusTrue: '已定居',
+        statusFalse: '待邀請',
+        filters: [
+          { key: 'all', label: '全部' },
+          { key: 'done', label: '已定居' },
+          { key: 'todo', label: '待邀請' },
+        ],
+      },
+      crops: {
+        id: 'crops',
+        label: '農田作物',
+        planetLabel: '植栽盆栽',
+        icon: '🪴',
+        colorBg: 'bg-[#F2F5EC]',
+        colorText: 'text-[#5C6B3F]',
+        colorBorder: 'border-[#D0DAC0]',
+        barColor: 'bg-[#94A86F]',
+        statusTrue: '已收集',
+        statusFalse: '未收集',
+        filters: [
+          { key: 'all', label: '全部' },
+          { key: 'done', label: '已收集' },
+          { key: 'todo', label: '未收集' },
+          { key: 'seed', label: '種子' },
+          { key: 'fruit', label: '果實' },
+        ],
+      },
+    };
+
+    const CATEGORY_ORDER = ['flowers', 'trees', 'fish', 'bugs', 'neighbors', 'crops'];
+
+    // Default charming sample data so the user immediately sees the layout
+    const DEFAULT_DATA = {
+      flowers: [
+        {
+          id: 'fl-1',
+          name: '奶油雛菊',
+          color: '米白',
+          hybrid: '基礎花種（可與粉玫雜交出「蜜桃雛菊」）',
+          source: '星球商店／初始草原',
+          quantity: 5,
+          notes: '很適合鋪在步道兩側，拍照超溫柔。',
+          status: true,
+        },
+        {
+          id: 'fl-2',
+          name: '霧粉鬱金香',
+          color: '乾燥玫瑰粉',
+          hybrid: '紅鬱金香 ＋ 白鬱金香',
+          source: '雜交培育',
+          quantity: 3,
+          notes: '建議隔一格棋盤式種植，每天澆水機率高。',
+          status: true,
+        },
+        {
+          id: 'fl-3',
+          name: '星夜藍鈴',
+          color: '霧灰藍',
+          hybrid: '紫風信子 ＋ 白風信子',
+          source: '星海航行・晨霧星嶼',
+          quantity: 0,
+          notes: '晚上會微微發亮，還缺兩株想拿來裝飾海灘。',
+          status: false,
+        },
+      ],
+      trees: [
+        {
+          id: 'tr-1',
+          name: '微風白樺',
+          season: '常綠 / 秋季金黃',
+          source: '初期星嶼移植',
+          quantity: 4,
+          notes: '樹幹偏白，跟木質家具很搭。',
+          status: true,
+        },
+        {
+          id: 'tr-2',
+          name: '蜜桃果樹',
+          season: '春季開花 / 夏季結果',
+          source: '星空街市兌換樹苗',
+          quantity: 2,
+          notes: '每 3 天會結出甜桃，可賣錢也能做派。',
+          status: true,
+        },
+        {
+          id: 'tr-3',
+          name: '雲杉雪松',
+          season: '冬季推薦',
+          source: '北風雪嶼探索',
+          quantity: 0,
+          notes: '還沒拿到種子，下次航行記得帶斧頭跟鏟子。',
+          status: false,
+        },
+      ],
+      fish: [
+        {
+          id: 'fi-1',
+          name: '珊瑚小丑魚',
+          location: '星球海灘・淺水區',
+          timeWeather: '全天 / 晴天',
+          notes: '魚影偏小，容易釣到。',
+          status: true,
+        },
+        {
+          id: 'fi-2',
+          name: '月光河豚',
+          location: '星海航行・潮汐星嶼',
+          timeWeather: '18:00–04:00 / 晴天或微風',
+          notes: '圓滾滾的超可愛，博物館館長很喜歡。',
+          status: false,
+        },
+      ],
+      bugs: [
+        {
+          id: 'bu-1',
+          name: '絨毛熊蜂',
+          location: '花圃周圍',
+          timeWeather: '08:00–17:00 / 晴天',
+          notes: '喜歡停在奶油雛菊上，慢慢靠近再揮網。',
+          status: true,
+        },
+        {
+          id: 'bu-2',
+          name: '琉璃獨角仙',
+          location: '森林區・大樹樹幹',
+          timeWeather: '20:00–05:00 / 雨後',
+          notes: '價格滿高的，遇到記得先捐一隻給博物館。',
+          status: false,
+        },
+      ],
+      neighbors: [
+        {
+          id: 'nb-1',
+          name: '綿朵莉',
+          likes: '毛線球、花草茶、手作餅乾',
+          ability: '縫紉與玩偶設計（偶爾會送布料）',
+          notes: '講話軟綿綿的，喜歡住靠近花圃的地方。',
+          status: true,
+        },
+        {
+          id: 'nb-2',
+          name: '艾莎莎尼',
+          likes: '草莓奶昔、蝴蝶結飾品',
+          ability: '園藝小幫手（協助照看盆栽）',
+          notes: '粉紅兔友鄰，在星空街市遇過兩次，快邀請來定居！',
+          status: false,
+        },
+      ],
+      crops: [
+        {
+          id: 'cr-1',
+          name: '露卡小麥',
+          cropType: '種子',
+          growthDays: '2 天',
+          price: '60 露卡幣',
+          notes: '料理萬用基底，建議常備一排。',
+          status: true,
+        },
+        {
+          id: 'cr-2',
+          name: '蜜糖草莓',
+          cropType: '果實',
+          growthDays: '4 天',
+          price: '180 露卡幣',
+          notes: '收成後可重複結果，做甜點必備。',
+          status: true,
+        },
+        {
+          id: 'cr-3',
+          name: '黃金南瓜',
+          cropType: '種子',
+          growthDays: '6 天',
+          price: '320 露卡幣',
+          notes: '秋季高單價作物，想多囤一點種子。',
+          status: false,
+        },
+      ],
+    };
+
+    // App State
+    let appData = loadData();
+    let currentView = 'overview'; // 'overview' or category id
+    let searchQuery = '';
+    let activeFilter = 'all';
+    let pendingDelete = null; // { category, id, name }
+
+    // Load data from localStorage with fallback to DEFAULT_DATA
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_DATA);
+        const parsed = JSON.parse(raw);
+        // Ensure all 6 keys exist
+        CATEGORY_ORDER.forEach((key) => {
+          if (!Array.isArray(parsed[key])) parsed[key] = [];
+        });
+        // Safely default missing quantity to 0 for existing saved flowers and trees
+        ['flowers', 'trees'].forEach((key) => {
+          parsed[key].forEach((item) => {
+            const num = parseInt(item.quantity, 10);
+            item.quantity = Number.isNaN(num) || num < 0 ? 0 : num;
+          });
+        });
+        return parsed;
+      } catch (err) {
+        console.error('Failed to load data:', err);
+        return structuredClone(DEFAULT_DATA);
+      }
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      } catch (err) {
+        console.error('Failed to save data:', err);
+        showToast('儲存失敗，瀏覽器空間可能已滿', 'error');
+      }
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bg = type === 'error' ? 'bg-rose-500 text-white' : 'bg-ink text-cream';
+      toast.className = `${bg} px-4 py-2.5 rounded-full text-xs font-medium shadow-float transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 2400);
+    }
+
+    // Navigation helper
+    function navigateTo(view) {
+      currentView = view;
+      searchQuery = '';
+      activeFilter = 'all';
+      renderTopNav();
+      if (view === 'overview') {
+        document.getElementById('view-overview').classList.remove('hidden');
+        document.getElementById('view-category').classList.add('hidden');
+        renderOverview();
+      } else {
+        document.getElementById('view-overview').classList.add('hidden');
+        document.getElementById('view-category').classList.remove('hidden');
+        renderCategoryView(view);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Render top horizontal pill navigation
+    function renderTopNav() {
+      const nav = document.getElementById('top-nav-tabs');
+      const homeActive = currentView === 'overview';
+      let html = `
+        <button onclick="navigateTo('overview')"
+          class="px-3.5 py-1.5 rounded-full text-xs font-medium transition flex items-center gap-1.5 border ${
+            homeActive
+              ? 'bg-woodDark text-white border-woodDark shadow-sm'
+              : 'bg-paper text-inkSoft border-wood/30 hover:bg-sand hover:text-ink'
+          }">
+          <span>🪐</span><span>星球總覽</span>
+        </button>
+      `;
+      CATEGORY_ORDER.forEach((catId) => {
+        const cat = CATEGORIES[catId];
+        const count = appData[catId].length;
+        const active = currentView === catId;
+        html += `
+          <button onclick="navigateTo('${catId}')"
+            class="px-3.5 py-1.5 rounded-full text-xs font-medium transition flex items-center gap-1.5 border ${
+              active
+                ? `${cat.colorBg} ${cat.colorText} ${cat.colorBorder} font-semibold shadow-sm`
+                : 'bg-paper text-inkSoft border-wood/30 hover:bg-sand hover:text-ink'
+            }">
+            <span>${cat.icon}</span>
+            <span>${cat.label}</span>
+            <span class="text-[10px] opacity-75">(${count})</span>
+          </button>
+        `;
+      });
+      nav.innerHTML = html;
+    }
+
+    // Helper to compute stats for a category
+    function getCategoryStats(catId) {
+      const list = appData[catId] || [];
+      const total = list.length;
+      const done = list.filter((i) => i.status).length;
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+      return { total, done, pct };
+    }
+
+    // Render 1. Planet Overview Page
+    function renderOverview() {
+      const container = document.getElementById('view-overview');
+
+      container.innerHTML = `
+        <!-- Hero Planet Card -->
+        <div class="bg-paper rounded-[28px] border border-wood/25 shadow-soft p-5 sm:p-8 relative overflow-hidden">
+          <!-- Subtle greeting badge -->
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4 relative z-10">
+            <div>
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sand/80 text-[11px] font-semibold text-woodDark">
+                ✨ 我的星球個人簡介
+              </span>
+              <h2 class="text-xl sm:text-2xl font-bold text-ink mt-2">點擊星球上的小物，翻開圖鑑</h2>
+            </div>
+          </div>
+
+          <!-- Interactive SVG Mini Planet Illustration -->
+          <div class="relative w-full max-w-2xl mx-auto py-2 sm:py-4 select-none">
+            <svg viewBox="0 0 680 420" class="w-full h-auto overflow-visible" aria-label="互動式星布谷地小星球">
+              <defs>
+                <radialGradient id="skyGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#FFFDF9" stop-opacity="1" />
+                  <stop offset="100%" stop-color="#F6F0E4" stop-opacity="0.3" />
+                </radialGradient>
+                <radialGradient id="planetGround" cx="45%" cy="35%" r="65%">
+                  <stop offset="0%" stop-color="#D8E5C8" />
+                  <stop offset="55%" stop-color="#B9CFA2" />
+                  <stop offset="100%" stop-color="#9CB484" />
+                </radialGradient>
+                <linearGradient id="planetSoil" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#D8C2AA" />
+                  <stop offset="100%" stop-color="#BFA488" />
+                </linearGradient>
+                <linearGradient id="waterBand" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#B5D4E6" />
+                  <stop offset="100%" stop-color="#8EB8D1" />
+                </linearGradient>
+              </defs>
+
+              <!-- Soft background halo -->
+              <circle cx="340" cy="215" r="195" fill="url(#skyGlow)" />
+
+              <!-- Twinkling decorative stars -->
+              <g fill="#D8C39E">
+                <circle class="twinkle-star" cx="105" cy="75" r="4" style="animation-delay: 0s;" />
+                <circle class="twinkle-star" cx="575" cy="95" r="3.5" style="animation-delay: 1s;" />
+                <circle class="twinkle-star" cx="145" cy="315" r="3" style="animation-delay: 1.8s;" />
+                <circle class="twinkle-star" cx="560" cy="325" r="4" style="animation-delay: 0.6s;" />
+                <path class="twinkle-star" d="M210 52 L213 60 L221 63 L213 66 L210 74 L207 66 L199 63 L207 60 Z" style="animation-delay: 0.4s;" />
+                <path class="twinkle-star" d="M495 55 L497 61 L503 63 L497 65 L495 71 L493 65 L487 63 L493 61 Z" style="animation-delay: 1.4s;" />
+              </g>
+
+              <!-- Soft floating clouds -->
+              <g fill="#FFFFFF" opacity="0.85">
+                <rect x="65" y="135" width="76" height="24" rx="12" />
+                <circle cx="92" cy="133" r="14" />
+                <circle cx="114" cy="136" r="11" />
+                <rect x="530" y="155" width="68" height="20" rx="10" />
+                <circle cx="554" cy="153" r="12" />
+                <circle cx="574" cy="156" r="9" />
+              </g>
+
+              <!-- Gentle floating orbit ring -->
+              <ellipse cx="340" cy="240" rx="225" ry="62" fill="none" stroke="#E2D5C4" stroke-width="2" stroke-dasharray="6 8" opacity="0.8" />
+
+              <!-- Main Planet Group -->
+              <g class="animate-planet-float">
+                <!-- Planet base shadow -->
+                <ellipse cx="340" cy="368" rx="115" ry="18" fill="#D5C7B6" opacity="0.38" />
+
+                <!-- Lower Planet Sphere (Warm Wood/Soil tint) -->
+                <circle cx="340" cy="235" r="125" fill="url(#planetSoil)" />
+
+                <!-- Upper Grassy Dome -->
+                <path d="M216 245 C215 162, 270 110, 340 110 C410 110, 465 162, 464 245 C425 270, 385 280, 340 280 C295 280, 255 270, 216 245 Z"
+                  fill="url(#planetGround)" />
+
+                <!-- Curved Cozy River / Pond across bottom-right of grass -->
+                <path d="M260 282 C295 305, 390 315, 442 276 C432 308, 396 346, 340 348 C295 348, 265 322, 260 282 Z"
+                  fill="url(#waterBand)" opacity="0.92" />
+
+                <!-- Subtle grass tufts -->
+                <g stroke="#8AA472" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.65">
+                  <path d="M285 205 Q288 197 291 205" />
+                  <path d="M362 192 Q365 184 368 192" />
+                  <path d="M315 245 Q318 238 321 245" />
+                </g>
+
+                <!-- 1. 樹 (Tree) -> 樹種 -->
+                <g class="planet-hotspot" onclick="navigateTo('trees')" role="button" aria-label="樹種頁面">
+                  <!-- Trunk -->
+                  <rect x="275" y="122" width="16" height="36" rx="6" fill="#A68265" />
+                  <!-- Foliage -->
+                  <circle cx="283" cy="108" r="28" fill="#8FB18C" />
+                  <circle cx="264" cy="118" r="20" fill="#7D9F7B" />
+                  <circle cx="303" cy="118" r="21" fill="#A1C29D" />
+                  <circle cx="283" cy="96" r="16" fill="#B2CFAF" opacity="0.7" />
+                  <!-- Floating Pill Label -->
+                  <g transform="translate(197, 76)">
+                    <rect x="0" y="0" width="58" height="28" rx="14" fill="#FFFFFF" stroke="#C5D8C6" stroke-width="1.5" />
+                    <text x="29" y="18" text-anchor="middle" font-size="12" font-weight="600" fill="#4F6E52">樹種</text>
+                  </g>
+                </g>
+
+                <!-- 2. 熊熊小布偶 (Teddy Bear Plush) -> 友鄰 -->
+                <g class="planet-hotspot" onclick="navigateTo('neighbors')" role="button" aria-label="友鄰頁面">
+                  <!-- Body -->
+                  <ellipse cx="348" cy="142" rx="18" ry="15" fill="#C9A282" />
+                  <ellipse cx="348" cy="144" rx="10" ry="8" fill="#E9D8C6" />
+                  <!-- Head & Ears -->
+                  <circle cx="332" cy="105" r="8" fill="#C9A282" />
+                  <circle cx="364" cy="105" r="8" fill="#C9A282" />
+                  <circle cx="348" cy="118" r="18" fill="#C9A282" />
+                  <!-- Snout & Eyes -->
+                  <ellipse cx="348" cy="123" rx="7" ry="5" fill="#E9D8C6" />
+                  <circle cx="348" cy="121" r="2.2" fill="#5A4535" />
+                  <circle cx="341" cy="115" r="2" fill="#5A4535" />
+                  <circle cx="355" cy="115" r="2" fill="#5A4535" />
+                  <!-- Little rosy bow -->
+                  <circle cx="348" cy="133" r="3" fill="#D995A0" />
+                  <!-- Floating Pill Label -->
+                  <g transform="translate(319, 56)">
+                    <rect x="0" y="0" width="58" height="28" rx="14" fill="#FFFFFF" stroke="#DECAB9" stroke-width="1.5" />
+                    <text x="29" y="18" text-anchor="middle" font-size="12" font-weight="600" fill="#7C5C48">友鄰</text>
+                  </g>
+                </g>
+
+                <!-- 3. 花 (Flower) -> 花種 -->
+                <g class="planet-hotspot" onclick="navigateTo('flowers')" role="button" aria-label="花種頁面">
+                  <!-- Stem -->
+                  <path d="M250 232 Q245 208 250 192" stroke="#7D9F7B" stroke-width="4" fill="none" stroke-linecap="round" />
+                  <ellipse cx="241" cy="212" rx="8" ry="4" transform="rotate(-25 241 212)" fill="#96B893" />
+                  <!-- Petals -->
+                  <circle cx="250" cy="178" r="10" fill="#E8A5B0" />
+                  <circle cx="262" cy="187" r="10" fill="#E8A5B0" />
+                  <circle cx="257" cy="200" r="10" fill="#E8A5B0" />
+                  <circle cx="243" cy="200" r="10" fill="#E8A5B0" />
+                  <circle cx="238" cy="187" r="10" fill="#E8A5B0" />
+                  <circle cx="250" cy="190" r="7.5" fill="#F3D37E" />
+                  <!-- Floating Pill Label -->
+                  <g transform="translate(136, 184)">
+                    <rect x="0" y="0" width="58" height="28" rx="14" fill="#FFFFFF" stroke="#E6C5CA" stroke-width="1.5" />
+                    <text x="29" y="18" text-anchor="middle" font-size="12" font-weight="600" fill="#9E5B66">花種</text>
+                  </g>
+                </g>
+
+                <!-- 4. 植栽盆栽 (Potted Plant) -> 農田作物 -->
+                <g class="planet-hotspot" onclick="navigateTo('crops')" role="button" aria-label="農田作物頁面">
+                  <!-- Terracotta Pot -->
+                  <path d="M402 192 L438 192 L432 222 L408 222 Z" fill="#C98A6B" />
+                  <rect x="398" y="185" width="44" height="9" rx="4" fill="#B57558" />
+                  <!-- Sprout Leaves -->
+                  <path d="M420 185 Q420 162 403 158 Q404 176 420 180 Z" fill="#89A86A" />
+                  <path d="M420 185 Q420 156 439 152 Q438 172 420 180 Z" fill="#A0BE80" />
+                  <!-- Floating Pill Label -->
+                  <g transform="translate(454, 174)">
+                    <rect x="0" y="0" width="76" height="28" rx="14" fill="#FFFFFF" stroke="#D0DAC0" stroke-width="1.5" />
+                    <text x="38" y="18" text-anchor="middle" font-size="12" font-weight="600" fill="#5C6B3F">農田作物</text>
+                  </g>
+                </g>
+
+                <!-- 5. 魚 (Fish) -> 魚種 (海生類) -->
+                <g class="planet-hotspot" onclick="navigateTo('fish')" role="button" aria-label="魚種頁面">
+                  <!-- Fish Tail -->
+                  <path d="M366 306 L383 295 L383 317 Z" fill="#6F9EB8" />
+                  <!-- Fish Body -->
+                  <ellipse cx="348" cy="306" rx="22" ry="13" fill="#88B4CC" />
+                  <path d="M342 294 Q347 306 342 318" stroke="#FFFFFF" stroke-width="3" fill="none" opacity="0.7" />
+                  <circle cx="336" cy="303" r="2.2" fill="#3D5666" />
+                  <!-- Bubbles -->
+                  <circle cx="318" cy="297" r="3" fill="#FFFFFF" opacity="0.75" />
+                  <circle cx="312" cy="288" r="2" fill="#FFFFFF" opacity="0.65" />
+                  <!-- Floating Pill Label -->
+                  <g transform="translate(394, 294)">
+                    <rect x="0" y="0" width="58" height="28" rx="14" fill="#FFFFFF" stroke="#C1D4E1" stroke-width="1.5" />
+                    <text x="29" y="18" text-anchor="middle" font-size="12" font-weight="600" fill="#4B6B82">魚種</text>
+                  </g>
+                </g>
+              </g>
+
+              <!-- 6. 熊蜂 (Bumblebee) -> 蟲種 (陸地類) floating gently near top right -->
+              <g class="planet-hotspot animate-bee-float" onclick="navigateTo('bugs')" role="button" aria-label="蟲種頁面">
+                <!-- Wings -->
+                <ellipse cx="468" cy="108" rx="10" ry="13" transform="rotate(-20 468 108)" fill="#FFFFFF" opacity="0.9" stroke="#E0D6C5" stroke-width="1" />
+                <ellipse cx="480" cy="110" rx="8" ry="11" transform="rotate(18 480 110)" fill="#FFFFFF" opacity="0.85" stroke="#E0D6C5" stroke-width="1" />
+                <!-- Body -->
+                <ellipse cx="474" cy="124" rx="17" ry="12" fill="#E6C36A" />
+                <path d="M468 113 L468 135 M478 113 L478 135" stroke="#5A4A3A" stroke-width="4" />
+                <circle cx="462" cy="122" r="1.8" fill="#4A4036" />
+                <!-- Floating Pill Label -->
+                <g transform="translate(498, 108)">
+                  <rect x="0" y="0" width="58" height="28" rx="14" fill="#FFFFFF" stroke="#E6D6B0" stroke-width="1.5" />
+                  <text x="29" y="18" text-anchor="middle" font-size="12" font-weight="600" fill="#8C6D32">蟲種</text>
+                </g>
+              </g>
+            </svg>
+          </div>
+        </div>
+      `;
+    }
+
+    // Render 2. Category Page View
+    function renderCategoryView(catId) {
+      const cat = CATEGORIES[catId];
+      const stats = getCategoryStats(catId);
+      const container = document.getElementById('view-category');
+
+      container.innerHTML = `
+        <!-- Category Header Card -->
+        <div class="bg-paper rounded-[24px] border border-wood/25 shadow-card p-5 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-2xl ${cat.colorBg} border ${cat.colorBorder} flex items-center justify-center text-2xl shrink-0">
+                ${cat.icon}
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h2 class="text-xl font-bold text-ink">${cat.label}</h2>
+                  ${cat.subLabel ? `<span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full ${cat.colorBg} ${cat.colorText}">${cat.subLabel}</span>` : ''}
+                </div>
+                <p class="text-xs text-inkSoft mt-0.5">
+                  目前共有 <strong class="text-ink">${stats.total}</strong> 筆紀錄
+                </p>
+              </div>
+            </div>
+            <button onclick="openModal('${catId}')"
+              class="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full bg-woodDark text-white text-sm font-semibold hover:bg-ink shadow-sm transition shrink-0">
+              <span>＋</span>
+              <span>新增紀錄</span>
+            </button>
+          </div>
+
+          <!-- Search & Filter Controls -->
+          <div class="mt-5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <!-- Instant Search Input -->
+            <div class="relative flex-1 max-w-md">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-inkSoft text-sm">🔍</span>
+              <input id="category-search" type="text" value="${escapeHtml(searchQuery)}"
+                placeholder="搜尋名稱、雜交配色、喜好、地點或備註..."
+                class="w-full pl-9 pr-4 py-2 rounded-full bg-cream border border-wood/35 focus:border-woodDark focus:outline-none text-sm text-ink transition" />
+            </div>
+
+            <!-- Filter Pills -->
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              ${cat.filters.map((f) => `
+                <button onclick="setFilter('${f.key}')"
+                  class="px-3 py-1.5 rounded-full text-xs font-medium transition border whitespace-nowrap ${
+                    activeFilter === f.key
+                      ? `${cat.colorBg} ${cat.colorText} ${cat.colorBorder} font-semibold`
+                      : 'bg-paper text-inkSoft border-wood/25 hover:bg-sand'
+                  }">
+                  ${f.label}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+
+        <!-- Cards Grid -->
+        <div id="category-cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      `;
+
+      // Bind live search input
+      const searchInput = document.getElementById('category-search');
+      searchInput.addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        renderCategoryCards(catId);
+      });
+
+      renderCategoryCards(catId);
+    }
+
+    function setFilter(key) {
+      activeFilter = key;
+      renderCategoryView(currentView);
+    }
+
+    function renderCategoryCards(catId) {
+      const cat = CATEGORIES[catId];
+      const grid = document.getElementById('category-cards-grid');
+      if (!grid) return;
+
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = (appData[catId] || []).filter((item) => {
+        // Status & special tag filter
+        if (activeFilter === 'done' && !item.status) return false;
+        if (activeFilter === 'todo' && item.status) return false;
+        if (activeFilter === 'hasHybrid' && (!item.hybrid || !item.hybrid.trim())) return false;
+        if (activeFilter === 'seed' && item.cropType !== '種子') return false;
+        if (activeFilter === 'fruit' && item.cropType !== '果實') return false;
+
+        // Instant text search across all values
+        if (q) {
+          const haystack = Object.values(item).join(' ').toLowerCase();
+          return haystack.includes(q);
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-paper/70 rounded-[22px] border border-dashed border-wood/40 p-10 text-center">
+            <div class="text-3xl mb-2">🌿</div>
+            <p class="text-sm font-medium text-ink">目前沒有符合條件的紀錄</p>
+            <p class="text-xs text-inkSoft mt-1">試試看更換搜尋關鍵字，或點選右上角「＋ 新增紀錄」吧！</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map((item) => buildItemCard(catId, cat, item)).join('');
+    }
+
+    function buildItemCard(catId, cat, item) {
+      const statusBadge = item.status
+        ? `<button onclick="toggleItemStatus('${catId}', '${item.id}')" title="點擊切換狀態"
+            class="px-3 py-1 rounded-full text-xs font-semibold ${cat.colorBg} ${cat.colorText} border ${cat.colorBorder} hover:opacity-80 transition">
+            ✓ ${cat.statusTrue}
+          </button>`
+        : `<button onclick="toggleItemStatus('${catId}', '${item.id}')" title="點擊切換狀態"
+            class="px-3 py-1 rounded-full text-xs font-medium bg-sand/70 text-inkSoft border border-wood/30 hover:bg-sand transition">
+            ○ ${cat.statusFalse}
+          </button>`;
+
+      // Tailored info pills/rows per category
+      let detailRows = '';
+      if (catId === 'flowers') {
+        detailRows = `
+          ${infoRow('顏色標籤', item.color)}
+          ${infoRow('雜交配色', item.hybrid)}
+          ${infoRow('取得來源', item.source)}
+        `;
+      } else if (catId === 'trees') {
+        detailRows = `
+          ${infoRow('樹型／季節', item.season)}
+          ${infoRow('取得來源／星嶼', item.source)}
+        `;
+      } else if (catId === 'fish' || catId === 'bugs') {
+        detailRows = `
+          ${infoRow('出現地點', item.location)}
+          ${infoRow('時間／天氣', item.timeWeather)}
+        `;
+      } else if (catId === 'neighbors') {
+        detailRows = `
+          ${infoRow('喜好禮物', item.likes)}
+          ${infoRow('技能／功能', item.ability)}
+        `;
+      } else if (catId === 'crops') {
+        detailRows = `
+          ${infoRow('作物類型', item.cropType)}
+          ${infoRow('生長天數', item.growthDays)}
+          ${infoRow('售價', item.price)}
+        `;
+      }
+
+      const qtyControl = (catId === 'flowers' || catId === 'trees')
+        ? `
+          <div class="flex items-center gap-1.5 bg-cream border border-wood/25 rounded-full px-2 py-1">
+            <span class="text-[11px] font-medium text-inkSoft pl-1">已種植</span>
+            <button onclick="adjustQuantity('${catId}', '${item.id}', -1)" title="減少數量"
+              class="w-6 h-6 rounded-full bg-paper border border-wood/30 text-inkSoft hover:bg-sand hover:text-ink flex items-center justify-center text-xs font-bold leading-none transition ${((parseInt(item.quantity, 10) || 0) <= 0) ? 'opacity-40 cursor-not-allowed' : ''}">
+              －
+            </button>
+            <span class="min-w-[1.5rem] text-center text-xs font-bold text-ink tabular-nums">
+              ${Math.max(0, parseInt(item.quantity, 10) || 0)}
+            </span>
+            <button onclick="adjustQuantity('${catId}', '${item.id}', 1)" title="增加數量"
+              class="w-6 h-6 rounded-full bg-paper border border-wood/30 text-inkSoft hover:bg-sand hover:text-ink flex items-center justify-center text-xs font-bold leading-none transition">
+              ＋
+            </button>
+          </div>
+        `
+        : '';
+
+      return `
+        <article class="bg-paper rounded-[20px] border border-wood/25 p-5 shadow-card hover:shadow-soft transition flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <div class="flex items-start justify-between gap-3">
+              <h3 class="text-base font-bold text-ink leading-snug">${escapeHtml(item.name)}</h3>
+              <div class="shrink-0">${statusBadge}</div>
+            </div>
+            <div class="space-y-1.5 text-xs">
+              ${detailRows}
+            </div>
+            ${item.notes ? `
+              <p class="text-xs text-inkSoft bg-cream rounded-2xl px-3.5 py-2.5 border border-wood/15 leading-relaxed">
+                ${escapeHtml(item.notes)}
+              </p>
+            ` : ''}
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-sand/80">
+            <div>${qtyControl}</div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="openModal('${catId}', '${item.id}')"
+                class="px-3 py-1 rounded-full text-xs font-medium text-inkSoft hover:text-ink hover:bg-sand transition">
+                ✏️ 編輯
+              </button>
+              <button onclick="requestDelete('${catId}', '${item.id}')"
+                class="px-3 py-1 rounded-full text-xs font-medium text-rose-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                🗑️ 刪除
+              </button>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function infoRow(label, value) {
+      if (!value || !String(value).trim()) return '';
+      return `
+        <div class="flex items-baseline gap-2">
+          <span class="text-inkSoft shrink-0 font-medium">${label}：</span>
+          <span class="text-ink">${escapeHtml(value)}</span>
+        </div>
+      `;
+    }
+
+    function escapeHtml(str) {
+      if (str == null) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // One-click status toggle
+    function toggleItemStatus(catId, itemId) {
+      const list = appData[catId] || [];
+      const item = list.find((i) => i.id === itemId);
+      if (!item) return;
+      item.status = !item.status;
+      saveData();
+      const cat = CATEGORIES[catId];
+      showToast(`已更新「${item.name}」為${item.status ? cat.statusTrue : cat.statusFalse}`);
+      renderTopNav();
+      renderCategoryView(catId);
+    }
+
+    // One-click quantity increment/decrement for flowers and trees
+    function adjustQuantity(catId, itemId, delta) {
+      const list = appData[catId] || [];
+      const item = list.find((i) => i.id === itemId);
+      if (!item) return;
+      const current = Math.max(0, parseInt(item.quantity, 10) || 0);
+      const next = Math.max(0, current + delta);
+      if (next === current) return;
+      item.quantity = next;
+      saveData();
+      renderCategoryCards(catId);
+    }
+
+    // Build dynamic fields inside Modal based on category
+    function renderDynamicFormFields(catId, item = {}) {
+      const container = document.getElementById('dynamic-fields');
+      const val = (k) => escapeHtml(item[k] || '');
+      const qtyVal = Math.max(0, parseInt(item.quantity, 10) || 0);
+
+      if (catId === 'flowers') {
+        container.innerHTML = `
+          <div>
+            <label class="block text-xs font-semibold text-inkSoft mb-1.5">顏色標籤</label>
+            <input type="text" name="color" value="${val('color')}" placeholder="例如：米白、乾燥玫瑰粉、霧灰藍"
+              class="w-full px-4 py-2.5 rounded-2xl bg-cream border border-wood/35 focus:border-woodDark focus:outline-none text-sm text-ink" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-inkSoft mb-1.5">雜交配色／配方</label>
+            <input type="text" name="hybrid" value="${val('hybrid')}" placeholder="例如：紅鬱金香 ＋ 白鬱金香"
+              class="w-full px-4 py-2.5 rounded-2xl bg-cream border border-wood/35 focus:border-woodDark focus:outline-none text-sm text-ink" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-inkSoft mb-1.5">取得來源</label>
+              <input type="text" name="source" value="${val('source')}" placeholder="例如：雜交培育、商店購買、星嶼採集"
+                class="w-full px-4 py-2.5 rounded-2xl bg-cream border border-wood/35 focus:border-woodDark focus:outline-none text-sm text-ink" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-inkSoft mb-1.5">目前數量</label>
+              <input type="number" name="quantity" min="0" step="1" value="${qtyVal}"
+                class="w-full px-4 py-2.5 rounded-2xl bg-cream border border-wood/35 focus:border-woodDark focus:outline-none text-sm text-ink tabular-nums" />
+            </div>
+          </div>
+        `;
+      } else if (catId === 'trees') {
+        container.innerHTML = `
+          <div>
+            <label class="block text-xs font-semibold text-inkSoft mb-1.5">樹型／季節</label>
+            <input type="text" name="season" value="${val('season')}" placeholder="例如：常綠、春季開花、秋季金黃"
+              class="w-full px-4 py-2.5 rounded-2xl bg-cream border border-wood/35 focus:border-woodDark focus:outline-none text-sm text-ink" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-inkSoft mb-1.5">取得來源／星嶼</label>
+              <input type="text" name="source" value="${val('source')}" placeholder="例如：北風雪嶼、星空街市"
+                class="w-full px-4 py-2.5 rounded-2xl bg-cream border border-wood/35 focus:border-woodDark focus:outline-none text-sm text-ink" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-inkSoft mb-1.5">目前數量</label>
+              <input type="number" name="quantity" min="0" step="1" value="${qtyVal}"
+                class="w-full px-4 py-2.5 rounded-2xl bg-cream border border-wood/35 focus:border-woodDark focus:outline-none text-sm text-ink tabular-nums" />
+            </div>
+          </div>
+        `;
+      } else if (catId === 'fish' || catId === 'bugs') {
+        container.innerHTML = `
+          <div>
+            <label class="block text-xs font-semibold text-inkSoft mb-1.5">出現地點</label>
+            <input type="text" name="location" value="${val('location')}" placeholder="例如：星球海灘、河道、花圃、大樹樹幹"
+              class="w-full px-4 py-2.5 rounded-2xl bg-cream border border-wood/35 focus:border-woodDark focus:outline-none text-sm text-ink" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-inkSoft mb-1.5">出現時間／天氣</label>
+            <input type="text" name="timeWeather" value="${val('timeWeather')}" placeholder="例如：全天 / 晴天、18:00–04:00 / 雨後"
+              class="w-full px-4 py-2.5 rounded-2xl bg-cream border border-wood/35 focus:border-woodDark focus:outline-none text-sm text-ink" />
+          </div>
+        `;
+      } else if (catId === 'neighbors') {
+        container.innerHTML = `
+          <div>
+            <label class="block text-xs font-semibold text-inkSoft mb-1.5">喜好禮物／食物</label>
+            <input type="text" name="likes" value="${val('likes')}" placeholder="例如：花草茶、毛線球、草莓奶昔"
+              class="w-full px-4 py-2.5 rounded-2xl bg-cream border border-wood/35 focus:border-woodDark focus:outline-none text-sm text-ink" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-inkSoft mb-1.5">技能／功能</label>
+            <input type="text" name="ability" value="${val('ability')}" placeholder="例如：園藝小幫手、縫紉設計"
+              class="w-full px-4 py-2.5 rounded-2xl bg-cream border border-wood/35 focus:border-woodDark focus:outline-none text-sm text-ink" />
+          </div>
+        `;
+      } else if (catId === 'crops') {
+        const isFruit = item.cropType === '果實';
+        container.innerHTML = `
+          <div>
+            <label class="block text-xs font-semibold text-inkSoft mb-1.5">作物類型</label>
+            <select name="cropType"
+              class="w-full px-4 py-2.5 rounded-2xl bg-cream border border-wood/35 focus:border-woodDark focus:outline-none text-sm text-ink">
+              <option value="種子" ${!isFruit ? 'selected' : ''}>種子</option>
+              <option value="果實" ${isFruit ? 'selected' : ''}>果實</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-inkSoft mb-1.5">生長天數</label>
+              <input type="text" name="growthDays" value="${val('growthDays')}" placeholder="例如：3 天"
+                class="w-full px-4 py-2.5 rounded-2xl bg-cream border border-wood/35 focus:border-woodDark focus:outline-none text-sm text-ink" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-inkSoft mb-1.5">售價</label>
+              <input type="text" name="price" value="${val('price')}" placeholder="例如：180 露卡幣"
+                class="w-full px-4 py-2.5 rounded-2xl bg-cream border border-wood/35 focus:border-woodDark focus:outline-none text-sm text-ink" />
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // Modal Controls
+    function openModal(catId, itemId = null) {
+      const cat = CATEGORIES[catId];
+      const modal = document.getElementById('item-modal');
+      const item = itemId ? (appData[catId] || []).find((i) => i.id === itemId) : null;
+
+      document.getElementById('form-category').value = catId;
+      document.getElementById('form-item-id').value = item ? item.id : '';
+      document.getElementById('modal-icon').textContent = cat.icon;
+      document.getElementById('modal-title').textContent = item ? `編輯${cat.label}` : `新增${cat.label}`;
+      document.getElementById('form-name').value = item ? item.name : '';
+      document.getElementById('form-notes').value = item ? (item.notes || '') : '';
+      document.getElementById('form-status').checked = item ? Boolean(item.status) : false;
+      document.getElementById('form-status-label').textContent = cat.statusTrue;
+
+      renderDynamicFormFields(catId, item || {});
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('form-name').focus();
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('item-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Save item form handler
+    document.getElementById('item-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const catId = document.getElementById('form-category').value;
+      const itemId = document.getElementById('form-item-id').value;
+      const name = document.getElementById('form-name').value.trim();
+      const notes = document.getElementById('form-notes').value.trim();
+      const status = document.getElementById('form-status').checked;
+
+      if (!name) return;
+
+      const dynamicData = {};
+      document.querySelectorAll('#dynamic-fields input, #dynamic-fields select').forEach((el) => {
+        if (el.name === 'quantity') {
+          const parsed = parseInt(el.value, 10);
+          dynamicData.quantity = Number.isNaN(parsed) || parsed < 0 ? 0 : parsed;
+        } else {
+          dynamicData[el.name] = el.value.trim();
+        }
+      });
+
+      if (itemId) {
+        // Edit existing
+        const idx = appData[catId].findIndex((i) => i.id === itemId);
+        if (idx !== -1) {
+          appData[catId][idx] = { ...appData[catId][idx], name, notes, status, ...dynamicData };
+        }
+        showToast(`已更新「${name}」`);
+      } else {
+        // Add new
+        const newItem = {
+          id: `${catId}-${Date.now()}`,
+          name,
+          notes,
+          status,
+          ...dynamicData,
+        };
+        appData[catId].unshift(newItem);
+        showToast(`已新增「${name}」到${CATEGORIES[catId].label}`);
+      }
+
+      saveData();
+      closeModal();
+      renderTopNav();
+      if (currentView === 'overview') renderOverview();
+      else renderCategoryView(currentView);
+    });
+
+    // Custom Delete Confirmation
+    function requestDelete(catId, itemId) {
+      const item = (appData[catId] || []).find((i) => i.id === itemId);
+      if (!item) return;
+      pendingDelete = { catId, itemId, name: item.name };
+      document.getElementById('confirm-item-name').textContent = `「${item.name}」刪除後將無法復原`;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      pendingDelete = null;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('confirm-delete-btn').addEventListener('click', () => {
+      if (!pendingDelete) return;
+      const { catId, itemId, name } = pendingDelete;
+      appData[catId] = appData[catId].filter((i) => i.id !== itemId);
+      saveData();
+      closeConfirmModal();
+      showToast(`已刪除「${name}」`);
+      renderTopNav();
+      renderCategoryView(catId);
+    });
+
+    // Export JSON backup
+    document.getElementById('export-btn').addEventListener('click', () => {
+      try {
+        const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const dateStr = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `星布谷地_星球圖鑑備份_${dateStr}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('已匯出 JSON 備份檔');
+      } catch (err) {
+        console.error(err);
+        showToast('匯出失敗', 'error');
+      }
+    });
+
+    // Import JSON backup
+    document.getElementById('import-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        try {
+          const parsed = JSON.parse(event.target.result);
+          if (typeof parsed !== 'object' || parsed === null) throw new Error('Invalid JSON');
+          CATEGORY_ORDER.forEach((key) => {
+            if (!Array.isArray(parsed[key])) parsed[key] = [];
+          });
+          ['flowers', 'trees'].forEach((key) => {
+            parsed[key].forEach((item) => {
+              const num = parseInt(item.quantity, 10);
+              item.quantity = Number.isNaN(num) || num < 0 ? 0 : num;
+            });
+          });
+          appData = parsed;
+          saveData();
+          renderTopNav();
+          if (currentView === 'overview') renderOverview();
+          else renderCategoryView(currentView);
+          showToast('備份還原成功！');
+        } catch (err) {
+          console.error(err);
+          showToast('匯入失敗，請確認檔案格式是否正確', 'error');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    // Static listeners
+    document.getElementById('home-btn').addEventListener('click', () => navigateTo('overview'));
+    document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+    document.getElementById('modal-cancel-btn').addEventListener('click', closeModal);
+    document.getElementById('confirm-cancel-btn').addEventListener('click', closeConfirmModal);
+
+    // Close modals when clicking backdrop
+    document.getElementById('item-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'item-modal') closeModal();
+    });
+    document.getElementById('confirm-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'confirm-modal') closeConfirmModal();
+    });
+
+    // Initialize app
+    window.addEventListener('DOMContentLoaded', () => {
+      navigateTo('overview');
+    });
+  </script>
+</body>
+</html>
